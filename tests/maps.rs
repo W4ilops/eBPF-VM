@@ -667,3 +667,20 @@ fn hash_two_maps_independent() {
     );
     assert_eq!(ret_b, Ok(RET_TWENTY));
 }
+
+#[test]
+fn hash_zero_capacity_is_empty_not_panic() {
+    let mut map = BpfHashMap::with_capacity(0);
+    assert_eq!(map.lookup(1), None);
+    assert!(!map.update(1, 2));
+    assert!(!map.delete(1));
+}
+
+#[test]
+fn hash_overwrite_existing_key_at_load_cap() {
+    let mut map = BpfHashMap::with_capacity(2);
+    assert!(map.update(7, 1));
+    assert!(!map.update(8, 1));
+    assert!(map.update(7, 2));
+    assert_eq!(map.lookup(7), Some(2));
+}

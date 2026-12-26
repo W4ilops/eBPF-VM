@@ -53,6 +53,9 @@ impl HashMap {
 
 impl BpfMap for HashMap {
     fn lookup(&self, key: u64) -> Option<u64> {
+        if self.capacity == 0 {
+            return None;
+        }
         let start = self.hash_key(key);
         for i in 0..self.capacity {
             let idx = (start + i) % self.capacity;
@@ -70,9 +73,11 @@ impl BpfMap for HashMap {
     }
 
     fn update(&mut self, key: u64, val: u64) -> bool {
-        if self.count * LOAD_FACTOR_NUMERATOR >= self.capacity {
+        if self.capacity == 0 {
             return false;
         }
+        // The load-factor cap applies to inserting new keys only.
+        let full = self.count * LOAD_FACTOR_NUMERATOR >= self.capacity;
 
         let start = self.hash_key(key);
         let mut first_deleted: Option<usize> = None;
@@ -92,6 +97,9 @@ impl BpfMap for HashMap {
                     }
                 }
                 SlotState::Empty => {
+                    if full {
+                        return false;
+                    }
                     let insert_at = first_deleted.unwrap_or(idx);
                     self.slots[insert_at] = Slot {
                         key,
@@ -104,7 +112,7 @@ impl BpfMap for HashMap {
             }
         }
 
-        if let Some(index) = first_deleted {
+        if let Some(index) = first_deleted.filter(|_| !full) {
             self.slots[index] = Slot {
                 key,
                 val,
@@ -118,6 +126,9 @@ impl BpfMap for HashMap {
     }
 
     fn delete(&mut self, key: u64) -> bool {
+        if self.capacity == 0 {
+            return false;
+        }
         let start = self.hash_key(key);
         for i in 0..self.capacity {
             let idx = (start + i) % self.capacity;
