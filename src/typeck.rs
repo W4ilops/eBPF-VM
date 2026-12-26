@@ -35,8 +35,6 @@ const REG_R0: u8 = 0;
 const REG_R1: u8 = 1;
 const REG_R5: u8 = 5;
 const REG_R10: u8 = 10;
-const OPCODE_OP_MASK: u8 = 0xf0;
-const OPCODE_MOV_ALT: u8 = 0x70;
 const OPCODE_LDDW_ALT: u8 = 0x18;
 
 struct RegState([RegType; NUM_REGS]);
@@ -141,7 +139,7 @@ impl<'a> TypeChecker<'a> {
         match opcode.class() {
             class::ALU64 | class::ALU => {
                 let opcode_src = opcode.source();
-                if Self::is_mov(opcode.code(), opcode.raw()) {
+                if Self::is_mov(opcode.code()) {
                     if opcode_src == src::IMM {
                         out.set(dst, RegType::Scalar);
                     } else if opcode_src == src::REG {
@@ -287,8 +285,8 @@ impl<'a> TypeChecker<'a> {
         Ok(())
     }
 
-    fn is_mov(code: u8, raw: u8) -> bool {
-        code == op::MOV || (raw & OPCODE_OP_MASK) == OPCODE_MOV_ALT
+    fn is_mov(code: u8) -> bool {
+        code == op::MOV
     }
 
     fn is_lddw(insn: Insn) -> bool {
