@@ -8,7 +8,7 @@ const CLASS_JMP32: u8 = 0x06;
 const SRC_IMM: u8 = 0x00;
 const SRC_REG: u8 = 0x08;
 const OP_ADD: u8 = 0x00;
-const OP_MOV: u8 = 0x70;
+const OP_MOV: u8 = 0xb0;
 const OP_EXIT: u8 = 0x90;
 const OP_CALL: u8 = 0x80;
 const OP_JEQ: u8 = 0x10;
@@ -258,4 +258,33 @@ fn wide_load_lddw() {
         insn(exit, REG_R0, REG_R0, OFF_ZERO, IMM_ZERO),
     ];
     assert_eq!(check(&prog), Ok(()));
+}
+
+const OP_RSH: u8 = 0x70;
+
+#[test]
+fn rsh_is_not_mov_use_before_init() {
+    let rsh64_imm = CLASS_ALU64 | SRC_IMM | OP_RSH;
+    let mov64_imm = CLASS_ALU64 | SRC_IMM | OP_MOV;
+    let exit = CLASS_JMP | SRC_IMM | OP_EXIT;
+    let prog = [
+        insn(rsh64_imm, REG_R1, REG_R0, OFF_ZERO, IMM_ONE),
+        insn(mov64_imm, REG_R0, REG_R0, OFF_ZERO, IMM_ZERO),
+        insn(exit, REG_R0, REG_R0, OFF_ZERO, IMM_ZERO),
+    ];
+    assert_eq!(check(&prog), Err(EbpfError::UseBeforeInit { pc: PC_ZERO, reg: REG_R1 }));
+}
+
+#[test]
+fn rsh_reg_with_pointer_is_ptr_arithmetic() {
+    let rsh64_reg = CLASS_ALU64 | SRC_REG | OP_RSH;
+    let mov64_imm = CLASS_ALU64 | SRC_IMM | OP_MOV;
+    let exit = CLASS_JMP | SRC_IMM | OP_EXIT;
+    let prog = [
+        insn(mov64_imm, REG_R2, REG_R0, OFF_ZERO, IMM_FIVE),
+        insn(rsh64_reg, REG_R2, REG_R10, OFF_ZERO, IMM_ZERO),
+        insn(mov64_imm, REG_R0, REG_R0, OFF_ZERO, IMM_ZERO),
+        insn(exit, REG_R0, REG_R0, OFF_ZERO, IMM_ZERO),
+    ];
+    assert_eq!(check(&prog), Err(EbpfError::InvalidPtrArithmetic { pc: PC_ONE }));
 }
