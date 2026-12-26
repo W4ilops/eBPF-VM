@@ -10,6 +10,12 @@ pub struct HelperTable {
     table: [Option<HelperFn>; MAX_HELPERS],
 }
 
+impl Default for HelperTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl HelperTable {
     pub fn new() -> Self {
         Self {
