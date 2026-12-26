@@ -158,11 +158,14 @@ impl ElfLoader {
             .checked_mul(SHDR_SIZE)
             .and_then(|v| shoff.checked_add(v))
             .ok_or(ElfError::InvalidShstrndx)?;
-        let shstr_sh_offset = read_u64_le(buf, shstr_hdr_off + OFF_SH_OFFSET)
+        let shstr_sh_offset = shstr_hdr_off
+            .checked_add(OFF_SH_OFFSET)
+            .and_then(|off| read_u64_le(buf, off))
             .ok_or(ElfError::InvalidShstrndx)? as usize;
-        let shstr_sh_size =
-            read_u64_le(buf, shstr_hdr_off + OFF_SH_SIZE).ok_or(ElfError::InvalidShstrndx)?
-                as usize;
+        let shstr_sh_size = shstr_hdr_off
+            .checked_add(OFF_SH_SIZE)
+            .and_then(|off| read_u64_le(buf, off))
+            .ok_or(ElfError::InvalidShstrndx)? as usize;
         let shstr_end = shstr_sh_offset
             .checked_add(shstr_sh_size)
             .ok_or(ElfError::InvalidShstrndx)?;

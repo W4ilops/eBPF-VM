@@ -256,3 +256,20 @@ fn error_invalid_shstrndx() {
     let err = ElfLoader::load(&buf).unwrap_err();
     assert_eq!(err.kind(), "invalid-shstrndx");
 }
+
+#[test]
+fn error_shoff_near_usize_max_does_not_panic() {
+    let mut buf = build_elf(&[exit_raw()]);
+    overwrite_u64(&mut buf, OFF_E_SHOFF, u64::MAX - 8);
+    overwrite_u16(&mut buf, OFF_E_SHSTRNDX, 0);
+    let err = ElfLoader::load(&buf).unwrap_err();
+    assert_eq!(err.kind(), "invalid-shstrndx");
+}
+
+#[test]
+fn truncated_inputs_never_panic() {
+    let buf = build_elf(&[mov64_imm(0, 1), exit_raw()]);
+    for len in 0..buf.len() {
+        let _ = ElfLoader::load(&buf[..len]);
+    }
+}
