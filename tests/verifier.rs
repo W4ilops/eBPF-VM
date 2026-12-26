@@ -115,13 +115,39 @@ mod tests {
     #[test]
     fn test_wide_load_valid() {
         let program = prog(&[
+            insn(JEQ_IMM, 0, 0, 2, 0),
+            insn(LDDW, 0, 0, 0, 1),
+            insn(LDDW, 0, 0, 0, 0),
+            insn(EXIT, 0, 0, 0, 0),
+        ]);
+        let mut verifier = Verifier::new(&program).unwrap();
+        assert_eq!(verifier.verify(), Ok(()));
+    }
+
+    #[test]
+    fn test_wide_load_straight_line() {
+        let program = prog(&[
+            insn(LDDW, 0, 0, 0, 1),
+            insn(LDDW, 0, 0, 0, 0),
+            insn(EXIT, 0, 0, 0, 0),
+        ]);
+        let mut verifier = Verifier::new(&program).unwrap();
+        assert_eq!(verifier.verify(), Ok(()));
+    }
+
+    #[test]
+    fn test_jump_into_wide_load_tail() {
+        let program = prog(&[
             insn(JEQ_IMM, 0, 0, 1, 0),
             insn(LDDW, 0, 0, 0, 1),
             insn(MOV64_IMM, 1, 0, 0, 0),
             insn(EXIT, 0, 0, 0, 0),
         ]);
         let mut verifier = Verifier::new(&program).unwrap();
-        assert_eq!(verifier.verify(), Ok(()));
+        assert_eq!(
+            verifier.verify(),
+            Err(EbpfError::InvalidJumpTarget { pc: 0, target: 2 })
+        );
     }
 
     #[test]

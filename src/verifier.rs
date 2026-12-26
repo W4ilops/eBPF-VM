@@ -5,6 +5,7 @@ use crate::opcode::{class, op};
 pub struct Verifier<'a> {
     prog: &'a [Insn],
     reachable: Vec<u64>,
+    wide_tail: Vec<bool>,
 }
 
 impl<'a> Verifier<'a> {
@@ -12,9 +13,21 @@ impl<'a> Verifier<'a> {
         if prog.is_empty() {
             return Err(EbpfError::ProgramEmpty);
         }
+        // Second slots of 16-byte wide loads are data, not instructions.
+        let mut wide_tail = vec![false; prog.len()];
+        let mut pc = 0;
+        while pc < prog.len() {
+            if prog[pc].is_wide() && pc + 1 < prog.len() {
+                wide_tail[pc + 1] = true;
+                pc += 2;
+            } else {
+                pc += 1;
+            }
+        }
         Ok(Self {
             prog,
             reachable: vec![0u64; prog.len().div_ceil(64)],
+            wide_tail,
         })
     }
 
@@ -48,6 +61,7 @@ impl<'a> Verifier<'a> {
                 if tail >= self.prog.len() {
                     return Err(EbpfError::InvalidJumpTarget { pc, target: tail });
                 }
+                self.bitmap_set(tail);
 
                 let next = pc + 2;
                 if next < self.prog.len() {
@@ -125,6 +139,9 @@ impl<'a> Verifier<'a> {
         }
 
         let target = target_isize as usize;
+        if self.wide_tail[target] {
+            return Err(EbpfError::InvalidJumpTarget { pc, target });
+        }
         if target <= pc {
             return Err(EbpfError::BackEdge { pc });
         }
