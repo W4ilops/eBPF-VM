@@ -164,7 +164,7 @@ fn test_call_stack_exhausted() {
             0,
             0,
             0,
-            (pc + 2) as i32,
+            pc + 2,
         ));
         insns.push(exit!());
     }

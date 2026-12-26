@@ -8,6 +8,12 @@ pub struct MapRegistry {
     maps: Vec<Box<dyn BpfMap>>,
 }
 
+impl Default for MapRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MapRegistry {
     pub fn new() -> Self {
         Self { maps: Vec::new() }
@@ -44,5 +50,9 @@ impl MapRegistry {
 
     pub fn len(&self) -> usize {
         self.maps.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.maps.is_empty()
     }
 }
