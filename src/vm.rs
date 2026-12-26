@@ -215,9 +215,9 @@ impl<'a> EbpfVm<'a> {
                 op::AND => (dst32 & rhs32) as u64,
                 op::XOR => (dst32 ^ rhs32) as u64,
                 op::MOV => rhs32 as u64,
-                op::LSH => dst32.wrapping_shl((rhs32 & 63) as u32) as u64,
-                op::RSH => dst32.wrapping_shr((rhs32 & 63) as u32) as u64,
-                op::ARSH => ((dst32 as i32).wrapping_shr((rhs32 & 63) as u32) as u32) as u64,
+                op::LSH => dst32.wrapping_shl(rhs32 & 63) as u64,
+                op::RSH => dst32.wrapping_shr(rhs32 & 63) as u64,
+                op::ARSH => ((dst32 as i32).wrapping_shr(rhs32 & 63) as u32) as u64,
                 op::NEG => dst32.wrapping_neg() as u64,
                 _ => {
                     return Err(EbpfError::UnknownOpcode {
@@ -316,7 +316,7 @@ impl<'a> EbpfVm<'a> {
             op::CALL => {
                 let helper_id = insn.imm() as u32;
 
-                if helper_id == HELPER_MAP_LOOKUP_ELEM && self.map_registry.len() > 0 {
+                if helper_id == HELPER_MAP_LOOKUP_ELEM && !self.map_registry.is_empty() {
                     let handle = self.regs[REG_R1];
                     let key = self.regs[REG_R2];
                     if handle as usize >= self.map_registry.len() {
@@ -325,7 +325,7 @@ impl<'a> EbpfVm<'a> {
                     self.regs[REG_R0] = self.map_registry.lookup(handle, key).unwrap_or(MAP_OP_SUCCESS);
                     self.pc = self.pc.wrapping_add(NEXT_PC_STEP);
                     Ok(())
-                } else if helper_id == HELPER_MAP_UPDATE_ELEM && self.map_registry.len() > 0 {
+                } else if helper_id == HELPER_MAP_UPDATE_ELEM && !self.map_registry.is_empty() {
                     let handle = self.regs[REG_R1];
                     let key = self.regs[REG_R2];
                     let val = self.regs[REG_R3];
@@ -339,7 +339,7 @@ impl<'a> EbpfVm<'a> {
                     };
                     self.pc = self.pc.wrapping_add(NEXT_PC_STEP);
                     Ok(())
-                } else if helper_id == HELPER_MAP_DELETE_ELEM && self.map_registry.len() > 0 {
+                } else if helper_id == HELPER_MAP_DELETE_ELEM && !self.map_registry.is_empty() {
                     let handle = self.regs[REG_R1];
                     let key = self.regs[REG_R2];
                     if handle as usize >= self.map_registry.len() {

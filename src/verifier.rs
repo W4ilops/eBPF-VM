@@ -14,7 +14,7 @@ impl<'a> Verifier<'a> {
         }
         Ok(Self {
             prog,
-            reachable: vec![0u64; (prog.len() + 63) / 64],
+            reachable: vec![0u64; prog.len().div_ceil(64)],
         })
     }
 
